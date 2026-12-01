@@ -1,6 +1,5 @@
 # Open Larager
 
-- Prefix shell commands with `rtk` (use `rtk proxy` for unfiltered tools).
 - Target Windows 11 x64. Keep OS operations in Rust; React communicates through typed IPC.
 - Ship no server binaries. Install only user-selected, SHA-256-pinned packages from the curated catalog.
 - Keep binaries, configuration, databases, logs and projects separate. Never delete user data during package removal or silently migrate database versions.
