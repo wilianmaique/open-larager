@@ -35,6 +35,7 @@ for (const extension of catalog.extensions.filter((extension) => extension.sourc
       continue;
     }
     const url = `${releaseUrl}${file}`;
+    if (artifacts.some((artifact) => artifact.url === url)) continue;
     const bytes = Buffer.from(await (await request(url)).arrayBuffer());
     const sha256 = createHash('sha256').update(bytes).digest('hex');
     artifacts.push({

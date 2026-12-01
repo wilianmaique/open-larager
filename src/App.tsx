@@ -30,6 +30,7 @@ import { Domains } from './Domains';
 import { LogsPage } from './Logs';
 import { Settings } from './Settings';
 import { CloseAppDialog } from './CloseAppDialog';
+import { version as appVersion } from '../src-tauri/tauri.conf.json';
 
 const pages = ['overview', 'services', 'domains', 'logs', 'settings'] as const;
 const pageIcons = {
@@ -135,7 +136,7 @@ export default function App() {
           <div className="sidebar-bottom">
             <button className="sidebar-footer" onClick={() => navigate('settings')}>
               <span className="version-dot" />
-              Open Larager <span className="app-version">v0.1.0</span>
+              Open Larager <span className="app-version">v{appVersion}</span>
               <CircleHelp size={16} />
             </button>
           </div>

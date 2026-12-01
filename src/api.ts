@@ -79,6 +79,7 @@ export const siteConfigApi = {
 };
 
 export const hostsApi = {
+  apply: () => call<void>('apply_hosts'),
   openEditor: () => call<void>('open_hosts_editor'),
 };
 

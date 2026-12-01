@@ -6,7 +6,7 @@ use crate::{
     php_extensions,
     platform::{self, Process},
     sites,
-    storage::{Storage, atomic_write, slash},
+    storage::{ConfigChanges, Storage, atomic_write, slash},
     toolchain, user_path,
 };
 use serde::{Deserialize, Serialize};
@@ -196,14 +196,14 @@ impl Engine {
     async fn commit_files(
         &self,
         settings: Settings,
-        changes: Vec<(PathBuf, String)>,
+        changes: impl Into<ConfigChanges>,
     ) -> Result<()> {
         self.commit_workspace(settings, changes, None).await
     }
     async fn commit_workspace(
         &self,
         mut settings: Settings,
-        changes: Vec<(PathBuf, String)>,
+        changes: impl Into<ConfigChanges>,
         refresh_path: Option<ServiceId>,
     ) -> Result<()> {
         let previous = self.settings.read().await.clone();
@@ -213,11 +213,11 @@ impl Engine {
             .ok_or_else(|| invalid("Settings revision overflow"))?;
         let next = settings.clone();
         crate::notepadpp::transaction(&self.storage, &previous, &next, || {
-            user_path::transaction(
+            user_path::transaction_changes(
                 &self.storage,
                 &previous,
                 &mut settings,
-                changes,
+                changes.into(),
                 refresh_path,
             )
         })?;
@@ -615,20 +615,7 @@ impl Engine {
         let data = self.storage.data(id, version);
         let mut secret_file = None;
         let graceful = match id {
-            ServiceId::Nginx => {
-                let mut cmd = platform::command(package.join("nginx.exe"));
-                cmd.current_dir(self.storage.config_dir(id, version)).args([
-                    "-s",
-                    "quit",
-                    "-p",
-                    "./",
-                    "-c",
-                    "nginx.conf",
-                    "-e",
-                    "stderr",
-                ]);
-                Some(cmd)
-            }
+            ServiceId::Nginx => Some(self.nginx_signal(version, "quit")),
             ServiceId::Apache => {
                 let mut cmd = platform::command(package.join("bin/httpd.exe"));
                 cmd.args(["-k", "shutdown", "-d"])
@@ -1621,46 +1608,98 @@ impl Engine {
     async fn commit_sites(&self, settings: Settings) -> Result<()> {
         let current = self.settings.read().await.clone();
         let mut changes = self.nginx_site_changes(&settings).await?;
-        let mut reload = None;
+        let mut affected = Vec::new();
+        if !changes.is_empty() {
+            affected.push(ServiceId::Nginx);
+        }
         if let Some(version) = current.services[&ServiceId::Caddy]
             .active_version
             .as_deref()
         {
             let path = self.storage.config(ServiceId::Caddy, version);
             let content = config::generate(&self.storage, ServiceId::Caddy, version, &settings)?;
-            let candidate = path.with_extension("candidate");
-            atomic_write(&candidate, content.as_bytes())?;
-            let result = self
-                .validate_config(ServiceId::Caddy, version, &candidate)
-                .await;
-            let _ = fs::remove_file(candidate);
-            result?;
-            changes.push((path.clone(), content));
-            reload = Some((version.to_owned(), path));
+            if fs::read_to_string(&path).ok().as_ref() != Some(&content) {
+                let candidate = path.with_extension("candidate");
+                atomic_write(&candidate, content.as_bytes())?;
+                let result = self
+                    .validate_config(ServiceId::Caddy, version, &candidate)
+                    .await;
+                let _ = fs::remove_file(candidate);
+                result?;
+                changes.push((path, content));
+                affected.push(ServiceId::Caddy);
+            }
         }
-        let rollback: Vec<_> = changes
-            .iter()
-            .map(|(path, _)| (path.clone(), fs::read_to_string(path).unwrap_or_default()))
+        let running = self.running.lock().await;
+        let reloads: Vec<_> = affected
+            .into_iter()
+            .filter_map(|id| {
+                running
+                    .get(&id)
+                    .map(|service| (id, service.version.clone()))
+            })
             .collect();
+        drop(running);
+        let mut rollback = ConfigChanges::default();
         for (path, _) in &changes {
-            if path.exists() {
-                fs::copy(path, path.with_extension("previous"))?;
+            match fs::read_to_string(path) {
+                Ok(previous) => {
+                    atomic_write(&path.with_extension("previous"), previous.as_bytes())?;
+                    rollback.writes.push((path.clone(), previous));
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                    rollback.removals.push(path.clone());
+                }
+                Err(error) => return Err(error.into()),
             }
         }
         self.commit_files(settings.clone(), changes).await?;
-        if let Some((version, path)) = reload
-            && self.running.lock().await.contains_key(&ServiceId::Caddy)
-            && let Err(error) = self.reload_gateway(&settings, &version, &path).await
-        {
-            self.commit_files(current.clone(), rollback).await?;
-            if let Err(rollback) = self.reload_gateway(&current, &version, &path).await {
-                return Err(invalid(format!(
-                    "Gateway reload failed: {error}. Rollback failed: {rollback}"
-                )));
+        for (index, (id, version)) in reloads.iter().enumerate() {
+            if let Err(error) = self.reload_site_service(*id, version, &settings).await {
+                self.commit_files(current.clone(), rollback).await?;
+                let mut message = format!("{} reload failed: {error}", id.key());
+                for (id, version) in &reloads[..=index] {
+                    if let Err(restore) = self.reload_site_service(*id, version, &current).await {
+                        message
+                            .push_str(&format!(". {} rollback reload failed: {restore}", id.key()));
+                    }
+                }
+                return Err(invalid(message));
             }
-            return Err(error);
         }
         Ok(())
+    }
+    fn nginx_signal(&self, version: &str, signal: &str) -> std::process::Command {
+        let mut cmd = platform::command(
+            self.storage
+                .package(ServiceId::Nginx, version)
+                .join("nginx.exe"),
+        );
+        cmd.current_dir(self.storage.config_dir(ServiceId::Nginx, version))
+            .args(["-p", "./", "-c", "nginx.conf", "-e", "stderr", "-s", signal]);
+        cmd
+    }
+    async fn reload_site_service(
+        &self,
+        id: ServiceId,
+        version: &str,
+        settings: &Settings,
+    ) -> Result<()> {
+        match id {
+            ServiceId::Nginx => {
+                platform::checked_output(
+                    self.nginx_signal(version, "reload"),
+                    Duration::from_secs(20),
+                )
+                .await?;
+                Ok(())
+            }
+            ServiceId::Caddy => {
+                self.reload_gateway(settings, version, &self.storage.config(id, version))
+                    .await
+            }
+            _ => Err(invalid("Unsupported site service")),
+        }
     }
     async fn nginx_site_changes(&self, settings: &Settings) -> Result<Vec<(PathBuf, String)>> {
         let mut changes = sites::files(&self.storage, settings)?;
@@ -1672,11 +1711,6 @@ impl Engine {
         changes.retain(|(path, content)| fs::read_to_string(path).ok().as_ref() != Some(content));
         if changes.is_empty() {
             return Ok(changes);
-        }
-        if self.running.lock().await.contains_key(&ServiceId::Nginx) {
-            return Err(invalid(
-                "Stop Nginx before changing local site configuration",
-            ));
         }
         for install in &settings.services[&ServiceId::Nginx].installations {
             self.initialize(ServiceId::Nginx, &install.version).await?;

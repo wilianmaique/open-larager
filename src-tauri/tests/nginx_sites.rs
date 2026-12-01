@@ -143,7 +143,12 @@ async fn nginx_sites_routing_validation_and_persistence() {
         .clone();
     // Regenerating the global service config must retain the per-site custom rules.
     engine
-        .save_service(ServiceId::Nginx, nginx_version, vec![ports[1]], true)
+        .save_service(
+            ServiceId::Nginx,
+            nginx_version.clone(),
+            vec![ports[1]],
+            true,
+        )
         .await
         .unwrap();
     for id in [ServiceId::Php, ServiceId::Nginx, ServiceId::Caddy] {
@@ -156,6 +161,7 @@ async fn nginx_sites_routing_validation_and_persistence() {
         .timeout(Duration::from_secs(15))
         .resolve("php.larager.test", (Ipv4Addr::LOCALHOST, ports[3]).into())
         .resolve("proxy.larager.test", (Ipv4Addr::LOCALHOST, ports[3]).into())
+        .resolve("live.larager.test", (Ipv4Addr::LOCALHOST, ports[3]).into())
         .resolve(
             "static.larager.test",
             (Ipv4Addr::LOCALHOST, ports[3]).into(),
@@ -245,10 +251,96 @@ async fn nginx_sites_routing_validation_and_persistence() {
         assert!(requests[0].contains("connection: close"));
         assert!(requests[1].contains("connection: upgrade"));
     }
+    // Register a new HTTPS domain through the running gateway and Nginx master.
+    let running_pid = |state: &larager::engine::Snapshot| {
+        state
+            .services
+            .iter()
+            .find(|service| service.id == ServiceId::Nginx)
+            .unwrap()
+            .pid
+            .unwrap()
+    };
+    let pid = running_pid(&engine.snapshot().await.unwrap());
+    let mut live_site = php.clone();
+    live_site.id.clear();
+    live_site.hostname = "live.larager.test".into();
+    live_site.root = workspace.path().join("projects/static public");
+    live_site.mode = SiteMode::Static;
+    engine.save_site(live_site).await.unwrap();
+    let live_site = engine.settings.read().await.sites.last().unwrap().clone();
+    let live_url = format!("https://live.larager.test:{}/", ports[3]);
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if client
+                .get(&live_url)
+                .send()
+                .await
+                .unwrap()
+                .text()
+                .await
+                .unwrap()
+                == "static-site-ok"
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await
+    .expect("new site should be served after reload");
     assert!(
-        engine.save_site_config(php.id.clone(), None).await.is_err(),
-        "Running Nginx must block writes"
+        engine
+            .save_site_config(php.id.clone(), Some(invalid.clone()))
+            .await
+            .is_err()
     );
+    assert_eq!(
+        engine
+            .read_site_config(php.id.clone())
+            .await
+            .unwrap()
+            .content,
+        custom
+    );
+    // Deny the signal in this workspace to exercise rollback after a valid
+    // candidate was committed. Restore the PID file before normal shutdown.
+    let pid_file = engine
+        .storage
+        .config_dir(ServiceId::Nginx, nginx_version.as_deref().unwrap())
+        .join("nginx.pid");
+    let saved_pid = fs::read(&pid_file).unwrap();
+    fs::write(&pid_file, b"invalid\n").unwrap();
+    let removed = engine.remove_site(live_site.id.clone()).await;
+    fs::write(pid_file, saved_pid).unwrap();
+    assert!(removed.unwrap_err().to_string().contains("reload failed"));
+    assert!(
+        engine
+            .settings
+            .read()
+            .await
+            .sites
+            .iter()
+            .any(|site| site.id == live_site.id)
+    );
+    assert!(
+        fs::read_to_string(engine.storage.root.join("config/nginx/sites.conf"))
+            .unwrap()
+            .contains(&live_site.id)
+    );
+    assert_eq!(
+        client
+            .get(&live_url)
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap(),
+        "static-site-ok"
+    );
+    engine.remove_site(live_site.id).await.unwrap();
+    assert_eq!(running_pid(&engine.snapshot().await.unwrap()), pid);
     for id in [ServiceId::Caddy, ServiceId::Nginx, ServiceId::Php] {
         engine.service_action(id, "stop").await.unwrap();
     }

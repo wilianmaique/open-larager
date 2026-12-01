@@ -34,6 +34,7 @@ export function Domains() {
   const [editing, setEditing] = useState<Site | 'new' | null>(null);
   const [certificate, setCertificate] = useState<string | null>(null);
   const [configuring, setConfiguring] = useState<Site | null>(null);
+  const [hostsError, setHostsError] = useState('');
   const gateway = snapshot.services.find((s) => s.id === 'caddy')!;
   const nginx = snapshot.services.find((s) => s.id === 'nginx')!;
   const php = snapshot.services.find((s) => s.id === 'php')!;
@@ -128,6 +129,9 @@ export function Domains() {
           </div>
           <h2>hosts</h2>
           <p>{t('hostsDescription')}</p>
+          {!snapshot.hostsSynced && hostsError && (
+            <p role="alert">{t('domainSavedHostsPending', { reason: hostsError })}</p>
+          )}
           <div className="hosts-preview">
             <span>127.0.0.1</span>
             <code>
@@ -137,7 +141,12 @@ export function Domains() {
           <div className="hosts-actions">
             <Button
               disabled={busy || snapshot.hostsSynced}
-              onClick={() => void run(() => call('apply_hosts'), t('hostsApplied'))}
+              onClick={() =>
+                void run(async () => {
+                  await hostsApi.apply();
+                  setHostsError('');
+                }, t('hostsApplied'))
+              }
             >
               <ShieldCheck size={14} />
               {t('applyHosts')}
@@ -209,7 +218,7 @@ export function Domains() {
                   title={t('enabled')}
                   aria-label={`${t('enabled')} ${site.hostname}`}
                   checked={site.enabled}
-                  disabled={busy || (site.server === 'nginx' && nginx.status === 'running')}
+                  disabled={busy}
                   onChange={(e) =>
                     void run(
                       () => call('save_site', { site: { ...site, enabled: e.target.checked } }),
@@ -246,7 +255,7 @@ export function Domains() {
                 </IconButton>
                 <IconButton
                   label={`${t('remove')} ${site.hostname}`}
-                  disabled={busy || (site.server === 'nginx' && nginx.status === 'running')}
+                  disabled={busy}
                   onClick={() =>
                     void run(() => call('remove_site', { id: site.id }), t('domainRemoved'))
                   }
@@ -258,13 +267,14 @@ export function Domains() {
           )}
         </div>
       </section>
-      {snapshot.settings.sites.some((site) => site.server === 'nginx') && (
-        <div className="info-strip site-service-hint">
-          <Info size={16} />
-          <span>{t(nginx.status === 'running' ? 'siteStopNginx' : 'siteNginxNeeded')}</span>
-          <Button onClick={() => setSelected('nginx')}>{t('manageNginx')}</Button>
-        </div>
-      )}
+      {nginx.status !== 'running' &&
+        snapshot.settings.sites.some((site) => site.server === 'nginx') && (
+          <div className="info-strip site-service-hint">
+            <Info size={16} />
+            <span>{t('siteNginxNeeded')}</span>
+            <Button onClick={() => setSelected('nginx')}>{t('manageNginx')}</Button>
+          </div>
+        )}
       {snapshot.settings.sites.length > 0 && gateway.status !== 'running' && (
         <div className="info-strip">
           <Info size={16} />
@@ -272,7 +282,11 @@ export function Domains() {
         </div>
       )}
       {editing && (
-        <SiteForm site={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
+        <SiteForm
+          site={editing === 'new' ? undefined : editing}
+          onClose={() => setEditing(null)}
+          onHostsError={setHostsError}
+        />
       )}
       {configuring && <SiteConfigDialog site={configuring} onClose={() => setConfiguring(null)} />}
       {certificate !== null && (
@@ -289,8 +303,16 @@ export function Domains() {
   );
 }
 
-function SiteForm({ site, onClose }: { site?: Site; onClose: () => void }) {
-  const { t, busy, run, snapshot } = useApp();
+function SiteForm({
+  site,
+  onClose,
+  onHostsError,
+}: {
+  site?: Site;
+  onClose: () => void;
+  onHostsError: (reason: string) => void;
+}) {
+  const { t, busy, run } = useApp();
   const [form, setForm] = useState<Site>(
     site
       ? { ...site, server: site.server ?? 'caddy' }
@@ -305,10 +327,6 @@ function SiteForm({ site, onClose }: { site?: Site; onClose: () => void }) {
           nginxDirectives: null,
         },
   );
-  const nginxRunning = snapshot.services.some(
-    (service) => service.id === 'nginx' && service.status === 'running',
-  );
-  const blocked = nginxRunning && (form.server === 'nginx' || site?.server === 'nginx');
   const update = <K extends keyof Site>(key: K, value: Site[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
   return (
@@ -324,6 +342,14 @@ function SiteForm({ site, onClose }: { site?: Site; onClose: () => void }) {
           void run(async () => {
             await call('save_site', { site: form });
             onClose();
+            if (!site && form.enabled) {
+              onHostsError('');
+              try {
+                await hostsApi.apply();
+              } catch (error) {
+                onHostsError(String(error));
+              }
+            }
           }, t('domainSaved'));
         }}
       >
@@ -459,17 +485,12 @@ function SiteForm({ site, onClose }: { site?: Site; onClose: () => void }) {
           >
             {t('enabled')}
           </Checkbox>
-          {blocked && (
-            <p className="field-help" role="status">
-              {t('siteStopNginx')}
-            </p>
-          )}
         </div>
         <div className="dialog-actions">
           <Button type="button" onClick={onClose}>
             {t('cancel')}
           </Button>
-          <Button type="submit" variant="primary" disabled={busy || blocked}>
+          <Button type="submit" variant="primary" disabled={busy}>
             <Check size={15} />
             {t('saveDomain')}
           </Button>

@@ -139,9 +139,6 @@ small,
   width: 34px;
   height: 34px;
   border-radius: 10px;
-}
-.brand img,
-.about-card img {
   content: var(--brand-image);
 }
 .brand-weight {
@@ -2374,39 +2371,6 @@ progress::-webkit-progress-value {
   color: var(--muted);
   line-height: 1.8;
   margin-top: 6px;
-}
-.about-card {
-  padding: 8px 0 3px;
-  display: flex;
-  gap: 14px;
-  align-items: center;
-}
-.about-card img {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-  opacity: 0.9;
-}
-.about-card strong {
-  font-size: 11px;
-  font-weight: 550;
-}
-.about-card p {
-  color: var(--muted);
-  font-size: 10px;
-  margin-top: 3px;
-}
-.about-card small {
-  color: var(--faint);
-  font-size: 9px;
-  display: block;
-  margin-top: 5px;
-}
-.about-card > span {
-  margin-left: auto;
-  color: var(--faint);
-  font-family: 'Cascadia Code', Consolas, monospace;
-  font-size: 10px;
 }
 .log-select {
   min-width: 170px;

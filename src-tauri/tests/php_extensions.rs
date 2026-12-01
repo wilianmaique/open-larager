@@ -6,7 +6,7 @@ use std::{
 };
 
 #[tokio::test]
-#[ignore = "Downloads the four pinned PHP runtimes and curated PECL DLLs; exercises real Windows loading and reloads."]
+#[ignore = "Downloads the catalog's pinned PHP runtimes and curated PECL DLLs; exercises real Windows loading and reloads."]
 async fn compatible_extensions_across_php_versions() {
     let workspace = tempfile::Builder::new()
         .prefix("Larager PHP extensions á ")

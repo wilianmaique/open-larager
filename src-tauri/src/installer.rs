@@ -20,6 +20,16 @@ use tokio::io::AsyncWriteExt;
 const MAX_DOWNLOAD: u64 = 3 * 1024 * 1024 * 1024;
 const MAX_EXTRACTED: u64 = 8 * 1024 * 1024 * 1024;
 
+fn php_archive_url(package: &Package) -> Option<String> {
+    const RELEASES: &str = "https://downloads.php.net/~windows/releases/";
+    let name = package.url.strip_prefix(RELEASES)?;
+    (package.service == crate::model::ServiceId::Php
+        && name.starts_with("php-")
+        && name.ends_with(".zip")
+        && !name.contains(['/', '?', '#']))
+    .then(|| format!("{RELEASES}archives/{name}"))
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Progress {
@@ -101,7 +111,15 @@ async fn install_inner(
             }
         }))
         .build()?;
-    let mut response = client.get(&package.url).send().await?.error_for_status()?;
+    let mut response = client.get(&package.url).send().await?;
+    // PHP moves superseded Windows builds into archives/ under the same filename.
+    if response.status() == reqwest::StatusCode::NOT_FOUND
+        && let Some(archive) = php_archive_url(package)
+    {
+        validate_download_url(&archive)?;
+        response = client.get(archive).send().await?;
+    }
+    let mut response = response.error_for_status()?;
     let total = response.content_length();
     if total.is_some_and(|n| n > MAX_DOWNLOAD) {
         return Err(invalid("Archive is too large"));

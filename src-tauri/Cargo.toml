@@ -1,6 +1,6 @@
 [package]
 name = "open-larager"
-version = "0.3.0"
+version = "0.4.0"
 description = "A portable local development environment manager for Windows"
 authors = ["Open Larager contributors"]
 edition = "2024"

@@ -1,9 +1,10 @@
 ## Novidades
 
-- Notepad++ portátil x64 opcional, com download oficial verificado por SHA-256, perfil preservado e escolha de extensões padrão pelo Windows.
-- Abrir novamente o `.exe` restaura e foca a janela que estava na bandeja ou minimizada, preservando os serviços ativos.
-- Limpeza individual e geral dos logs, com confirmação, preservação dos arquivos em uso e proteção de bancos, projetos e configurações.
-- Novos controles traduzidos nos cinco idiomas da interface.
+- Cadastre, edite, ative ou remova domínios com o Nginx em execução. O app valida as regras e recarrega o Nginx e o Caddy quando suas configurações mudam.
+- Ao cadastrar um domínio habilitado, o app solicita autorização do Windows para atualizar o arquivo `hosts`. Se você cancelar, o domínio continua salvo e o botão **Aplicar hosts** permite tentar novamente. Também é possível abrir o arquivo no editor padrão.
+- O catálogo do PHP para Windows x64 inclui as versões 8.5.13, 8.4.28, 8.3.37 e 8.2.36 e mantém as quatro revisões anteriores. Se o PHP mover um ZIP para o arquivo oficial, o instalador tenta esse endereço e verifica o mesmo SHA-256.
+- O Python portátil passa a oferecer instalação por versão, integração opcional com o PATH, pip e criação de ambientes virtuais.
+- O título da janela e a barra lateral mostram a versão do aplicativo. O rodapé da página de configurações foi removido.
 
 ## Downloads para Windows 11 x64
 

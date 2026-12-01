@@ -240,6 +240,12 @@ try {
     (await shell(`(Get-Process -Id ${child.pid}).MainWindowHandle`)).stdout.trim(),
   );
   assert.ok(Number.isSafeInteger(handle) && handle > 0, 'Native main window handle is missing');
+  const version = await invoke('plugin:app|version');
+  await expect(page.locator('.sidebar-footer .app-version')).toHaveText(`v${version}`);
+  assert.equal(
+    (await shell(`(Get-Process -Id ${child.pid}).MainWindowTitle`)).stdout.trim(),
+    `Open Larager v${version}`,
+  );
   // tray-icon 0.25 uses tray_icon_app / callback 6002 with WM_LBUTTONUP (514).
   // Restore through this process's real tray handler. External ShowWindow calls
   // desynchronize Tao's cached visibility flags and invalidate subsequent checks.

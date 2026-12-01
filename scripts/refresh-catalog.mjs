@@ -1,6 +1,6 @@
 // Maintainer tool. Runtime installation only accepts the checked-in, pinned catalog.
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { refreshToolchains } from './refresh-toolchains.mjs';
@@ -14,6 +14,7 @@ async function request(url) {
 const text = async (url) => (await request(url)).text();
 const json = async (url) => (await request(url)).json();
 const packages = [];
+const output = fileURLToPath(new URL('../src-tauri/catalog/packages.json', import.meta.url));
 
 async function add(pkg) {
   if (!pkg.sha256) {
@@ -34,24 +35,43 @@ async function add(pkg) {
   console.log(`${pkg.service} ${pkg.version} ${pkg.sha256.slice(0, 12)}`);
 }
 
-const php = await json('https://downloads.php.net/~windows/releases/releases.json');
+const phpReleases = 'https://downloads.php.net/~windows/releases/';
+const php = await json(`${phpReleases}releases.json`);
+let previous = [];
+try {
+  previous = JSON.parse(await readFile(output, 'utf8')).packages;
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+const archivedPhp = [];
 for (const branch of ['8.5', '8.4', '8.3', '8.2']) {
   const release = php[branch];
-  if (!release) continue;
-  const build = Object.entries(release).find(([key]) => /^nts-.+-x64$/.test(key))?.[1]?.zip;
-  if (build)
-    await add({
-      service: 'php',
-      version: release.version,
-      url: `https://downloads.php.net/~windows/releases/${build.path}`,
-      sha256: build.sha256,
-      archiveRoot: '',
-      source: 'PHP',
-      sourceUrl: 'https://www.php.net/downloads.php?os=windows',
-      verification: 'publisher-sha256',
-      size: Math.round(parseFloat(build.size) * 1024 * 1024),
-    });
+  const build = Object.entries(release ?? {}).find(([key]) => /^nts-.+-x64$/.test(key))?.[1]?.zip;
+  if (!build?.sha256) throw new Error(`Missing pinned PHP ${branch} NTS x64 build`);
+  await add({
+    service: 'php',
+    version: release.version,
+    url: `${phpReleases}${build.path}`,
+    sha256: build.sha256,
+    archiveRoot: '',
+    source: 'PHP',
+    sourceUrl: 'https://www.php.net/downloads.php?os=windows',
+    verification: 'publisher-sha256',
+    size: Math.round(parseFloat(build.size) * 1024 * 1024),
+  });
+  const prior = previous.find(
+    (p) =>
+      p.service === 'php' && p.version.startsWith(branch + '.') && p.version !== release.version,
+  );
+  if (prior) {
+    const filename = new URL(prior.url).pathname.split('/').pop();
+    const url = `${phpReleases}archives/${filename}`;
+    const archive = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(30_000) });
+    if (!archive.ok) throw new Error(`${archive.status}: ${url}`);
+    archivedPhp.push({ ...prior, url });
+  }
 }
+for (const pkg of archivedPhp) await add(pkg);
 
 const apachePage = await text('https://www.apachelounge.com/download/');
 const apachePath = apachePage.match(/href="([^" ]+httpd-([\d.]+)-[^" ]+-Win64-[^" ]+\.zip)"/i);
@@ -172,7 +192,6 @@ await add({
 
 await refreshToolchains({ json, text, add });
 
-const output = fileURLToPath(new URL('../src-tauri/catalog/packages.json', import.meta.url));
 await mkdir(dirname(output), { recursive: true });
 await writeFile(
   output,

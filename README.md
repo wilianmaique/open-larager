@@ -41,8 +41,8 @@ Para uma nova versão, execute `pnpm release:version 0.3.0`, revise e faça comm
 
 1. Instale a versão desejada do PHP, o Nginx e o Caddy pelo painel de serviços.
 2. Em **Domínios e HTTPS**, adicione `meu-site.test`, selecione **Nginx + HTTPS** e escolha a pasta pública do projeto. Para Laravel, selecione `public`.
-3. Inicie PHP, Nginx e Caddy. A opção **Caddy direto** atende o site sem Nginx; domínios existentes mantêm essa opção.
-4. Aplique os hosts. O Windows solicitará elevação somente para atualizar o bloco do app nesse arquivo.
+3. Ao salvar um novo domínio habilitado, autorize a atualização do arquivo hosts no Windows. Se ela ficar pendente, use **Aplicar hosts** para tentar novamente.
+4. Inicie PHP, Nginx e Caddy se estiverem parados. A opção **Caddy direto** atende o site sem Nginx.
 5. Confie na CA local pelo botão correspondente. Ela é adicionada ao armazenamento de certificados do usuário atual, com confirmação do Windows quando necessária.
 6. Abra `https://meu-site.test`. Portas HTTP, HTTPS e de administração do gateway também são configuráveis.
 
@@ -84,7 +84,7 @@ O Composer pode ser baixado separadamente; sem PHP ativo, informa **Requer depen
 
 Cada site Nginx recebe `config/sites/<id>/nginx.conf`, com domínio, pasta pública, FastCGI ou proxy e logs próprios em `logs/sites/<id>/`. No botão **Configuração do site** da linha do domínio, edite regras de rotas, cabeçalhos, cache e limites de upload, visualize o arquivo completo ou restaure os padrões. O app gerencia listeners em loopback, caminhos e conexão com PHP; esses campos são alterados pelos formulários.
 
-Pare o Nginx antes de alterar seus sites. Salvar regras exige Nginx instalado, valida todos os sites com `nginx -t` e mantém uma cópia `.previous`; inicie novamente para aplicar. Regras personalizadas permanecem ao trocar portas ou versões. Remover um domínio desativa sua inclusão, preservando os arquivos de configuração, logs e projeto. A configuração global continua disponível no painel do serviço.
+Você pode cadastrar, editar, ativar e remover domínios com os serviços em execução. O app valida as regras com `nginx -t` quando o Nginx está instalado, guarda uma cópia `.previous` e recarrega os serviços afetados. Salvar regras personalizadas exige Nginx instalado. Regras personalizadas permanecem ao trocar portas ou versões. Remover um domínio desativa sua inclusão, preservando os arquivos de configuração, logs e projeto. A configuração global continua disponível no painel do serviço.
 
 ## Organização dos arquivos
 

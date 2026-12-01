@@ -396,8 +396,11 @@ async function mockNative(page: Page) {
               rules = args.content as string | null;
               state.settings.sites[0].nginxDirectives = rules;
             } else if (command === 'open_hosts_editor') desktopCalls.push({ command, args });
-            else if (command === 'apply_hosts') state.hostsSynced = true;
-            else if (command === 'choose_folder') return 'C:\\Projects\\example\\public';
+            else if (command === 'apply_hosts') {
+              if (Reflect.get(window, '__denyHosts'))
+                throw new Error('Administrator approval cancelled');
+              state.hostsSynced = true;
+            } else if (command === 'choose_folder') return 'C:\\Projects\\example\\public';
             else if (command === 'remove_site') {
               state.settings.sites = [];
               state.hostsSynced = false;
@@ -1252,7 +1255,9 @@ test('Composer installation is independent and PATH requires the selected PHP', 
   await expect(removal.getByRole('button', { name: 'Remove package', exact: true })).toBeDisabled();
 });
 
-test('domain creation and explicit hosts synchronization', async ({ page }) => {
+test('domain survives a cancelled automatic hosts update and supports manual retry', async ({
+  page,
+}) => {
   await mockNative(page);
   await page.goto('/');
   await navigate(page, 'Domains & HTTPS');
@@ -1260,6 +1265,7 @@ test('domain creation and explicit hosts synchronization', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Apply hosts', exact: true })).toBeDisabled();
   await openHosts.click();
   await expect(page.getByText('Hosts are in sync', { exact: true })).toBeVisible();
+  await page.evaluate(() => Reflect.set(window, '__denyHosts', true));
   await page.getByRole('button', { name: 'Add domain', exact: true }).first().click();
   const dialog = page.getByRole('dialog', { name: 'Add domain', exact: true });
   await dialog.getByLabel('Hostname', { exact: true }).fill('my-site.test');
@@ -1270,6 +1276,8 @@ test('domain creation and explicit hosts synchronization', async ({ page }) => {
   );
   await dialog.getByRole('button', { name: 'Save domain', exact: true }).click();
   await expect(page.locator('.domain-row')).toContainText('my-site.test');
+  await expect(page.getByRole('alert')).toContainText('Domain saved.');
+  await expect(page.getByRole('alert')).toContainText('Administrator approval cancelled');
   await expect(page.getByText('Hosts need to be applied', { exact: true })).toBeVisible();
   await openHosts.click();
   await expect(page.getByText('Hosts need to be applied', { exact: true })).toBeVisible();
@@ -1283,6 +1291,7 @@ test('domain creation and explicit hosts synchronization', async ({ page }) => {
     { command: 'open_hosts_editor', args: {} },
     { command: 'open_hosts_editor', args: {} },
   ]);
+  await page.evaluate(() => Reflect.set(window, '__denyHosts', false));
   await page.getByRole('button', { name: 'Apply hosts', exact: true }).click();
   await expect(page.getByText('Hosts are in sync', { exact: true })).toBeVisible();
 });
@@ -1374,6 +1383,7 @@ test('per-site Nginx configuration supports preview, validation errors, persiste
   await form.getByLabel('Hostname', { exact: true }).fill('my-site.test');
   await form.getByRole('button', { name: 'Browse', exact: true }).click();
   await form.getByRole('button', { name: 'Save domain', exact: true }).click();
+  await expect(page.getByText('Hosts are in sync', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Site configuration my-site.test', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Site configuration my-site.test', exact: true });
   await expect(editor.locator('.monaco-editor')).toBeVisible();
@@ -1436,11 +1446,15 @@ test('per-site Nginx configuration supports preview, validation errors, persiste
   await service.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(
     page.getByRole('switch', { name: 'Enabled my-site.test', exact: true }),
-  ).toBeDisabled();
-  await page.getByRole('button', { name: 'Site configuration my-site.test', exact: true }).click();
+  ).toBeEnabled();
   await expect(
-    editor.getByRole('button', { name: 'Restore defaults', exact: true }),
-  ).toBeDisabled();
+    page.getByRole('button', { name: 'Remove my-site.test', exact: true }),
+  ).toBeEnabled();
+  await page.getByRole('button', { name: 'Add domain', exact: true }).click();
+  await expect(form.getByRole('button', { name: 'Save domain', exact: true })).toBeEnabled();
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Site configuration my-site.test', exact: true }).click();
+  await expect(editor.getByRole('button', { name: 'Restore defaults', exact: true })).toBeEnabled();
   await expect(editor.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
   await editor.screenshot({ path: test.info().outputPath('site-configuration.png') });
 });

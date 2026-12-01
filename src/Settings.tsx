@@ -26,7 +26,6 @@ import { EnvironmentMoveProgress } from './EnvironmentMoveProgress';
 import { FileFailureDetails } from './FileFailureDetails';
 import { useApp } from './state';
 import type { Key } from './i18n';
-import catalog from '../src-tauri/catalog/packages.json';
 
 export function Settings() {
   const { t, snapshot, preferences, busy, run, locale } = useApp();
@@ -389,21 +388,6 @@ export function Settings() {
           </div>
         </Dialog>
       )}
-      <div className="about-card">
-        <img src="/brand.svg" alt="" />
-        <div>
-          <strong>{t('about')}</strong>
-          <p>{t('aboutDescription')}</p>
-          <small>
-            {t('catalogDate', {
-              date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
-                new Date(catalog.generatedAt),
-              ),
-            })}
-          </small>
-        </div>
-        <span>v0.1.0</span>
-      </div>
     </>
   );
 }

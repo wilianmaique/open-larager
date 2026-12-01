@@ -277,7 +277,10 @@ pub async fn apply(hostnames: &[String]) -> Result<()> {
         .iter()
         .map(|name| validate_hostname(name))
         .collect::<Result<Vec<_>>>()?;
-    let _ = render(&read()?, &hostnames)?;
+    let current = read()?;
+    if render(&current, &hostnames)? == current {
+        return Ok(());
+    }
     let executable = std::env::current_exe()?;
     // Arguments contain only strictly validated ASCII hostnames. The elevated helper has one operation.
     let arguments = if hostnames.is_empty() {

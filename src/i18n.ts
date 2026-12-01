@@ -199,8 +199,6 @@ export const en = {
     'Serves this site through Caddy. PHP applications also need the PHP service.',
   siteResetBeforeType:
     'Reset custom Nginx rules in the site editor before changing the project type.',
-  siteStopNginx:
-    'Stop Nginx before saving, enabling or removing Nginx sites. Start it again to apply changes.',
   siteNginxNeeded: 'Nginx sites need Nginx running. Caddy provides HTTPS; PHP sites also need PHP.',
   manageNginx: 'Manage Nginx',
   siteConfigHelp:
@@ -213,7 +211,7 @@ export const en = {
   siteInstallToValidate:
     'Install Nginx to validate and save edited rules. The base configuration is already generated.',
   siteValidationHelp:
-    'Saving runs nginx -t and keeps the previous configuration. Changes apply the next time Nginx starts.',
+    'Saving runs nginx -t and keeps the previous configuration. A running Nginx reloads automatically.',
   siteConfigSaved: 'Site configuration validated and saved',
   'nav.overview': 'Overview',
   'nav.services': 'Services',
@@ -272,7 +270,7 @@ export const en = {
     'Friendly local URLs, trusted HTTPS, and hosts entries you can actually manage.',
   subdomainTipTitle: 'Using subdomains?',
   subdomainTip:
-    'To use auth.my-site.test, add that address as another domain. If it belongs to the same project as my-site.test, use the same public folder or local server port. Save and click “Apply hosts”. With the services running and the local CA trusted, HTTPS works automatically for the subdomain too.',
+    'To use auth.my-site.test, add that address as another domain. If it belongs to the same project as my-site.test, use the same public folder or local server port. Save and approve the Windows hosts update. With the services running and the local CA trusted, HTTPS works automatically for the subdomain too.',
   addDomain: 'Add domain',
   editDomain: 'Edit domain',
   noDomains: 'Your next idea lives here.',
@@ -315,6 +313,7 @@ export const en = {
   trustRemoveHelp:
     'Remove only this workspace’s certificate authority from your current user trust store.',
   domainSaved: 'Domain saved',
+  domainSavedHostsPending: 'Domain saved. To retry the hosts update, click “Apply hosts”. {reason}',
   domainRemoved: 'Domain removed. Apply hosts to remove its entry.',
   hostsApplied: 'Hosts updated',
   installVersion: 'Install a version',
@@ -409,8 +408,6 @@ export const en = {
   portableTitle: 'Take your workspace with you',
   portableDescription:
     'Put an empty larager.portable file beside the app before opening it. A larager-data folder is created next to the executable. A folder selected above takes priority. Database passwords remain tied to your Windows account.',
-  about: 'Built to stay out of your way.',
-  aboutDescription: 'Tauri · Rust · React. No server comes preinstalled. No telemetry.',
   desktopRequired:
     'Open the Windows app to manage services. This browser view previews the interface.',
   operationFailed: 'The operation could not be completed',
@@ -453,7 +450,6 @@ export const en = {
   portWeb: 'Web UI port',
   enabledDomains: 'Enabled domains',
   sslFlow: 'Install → Start → Trust',
-  catalogDate: 'Catalog verified on {date}',
   caTrusted: 'CA trusted on this account',
 } as const;
 export type Key = keyof typeof en;
@@ -659,8 +655,6 @@ const pt: Dictionary = {
   siteServerCaddyHelp: 'Serve o site pelo Caddy. Aplicações PHP também precisam do serviço PHP.',
   siteResetBeforeType:
     'Restaure as regras padrão no editor do site antes de mudar o tipo de projeto.',
-  siteStopNginx:
-    'Pare o Nginx antes de salvar, ativar ou remover sites Nginx. Inicie novamente para aplicar as mudanças.',
   siteNginxNeeded:
     'Sites Nginx precisam do Nginx em execução. O Caddy fornece HTTPS; sites PHP também precisam do PHP.',
   manageNginx: 'Gerenciar Nginx',
@@ -674,7 +668,7 @@ const pt: Dictionary = {
   siteInstallToValidate:
     'Instale o Nginx para validar e salvar regras editadas. A configuração base já foi gerada.',
   siteValidationHelp:
-    'Ao salvar, o app executa nginx -t e preserva a configuração anterior. As mudanças valem na próxima inicialização do Nginx.',
+    'Ao salvar, o app executa nginx -t e preserva a configuração anterior. Se o Nginx estiver em execução, o app recarrega as regras automaticamente.',
   siteConfigSaved: 'Configuração do site validada e salva',
   'nav.overview': 'Visão geral',
   'nav.services': 'Serviços',
@@ -732,7 +726,7 @@ const pt: Dictionary = {
   domainsDescription: 'URLs locais amigáveis, HTTPS confiável e controle simples do arquivo hosts.',
   subdomainTipTitle: 'Vai usar subdomínios?',
   subdomainTip:
-    'Para usar auth.meu-site.test, adicione esse endereço como outro domínio. Se for o mesmo projeto de meu-site.test, use a mesma pasta pública ou porta do servidor local. Salve e clique em “Aplicar hosts”. Com os serviços iniciados e a CA local confiável, o HTTPS funciona automaticamente no subdomínio também.',
+    'Para usar auth.meu-site.test, adicione esse endereço como outro domínio. Se for o mesmo projeto de meu-site.test, use a mesma pasta pública ou porta do servidor local. Salve e autorize a atualização do arquivo hosts no Windows. Com os serviços iniciados e a CA local confiável, o HTTPS funciona automaticamente no subdomínio também.',
   addDomain: 'Adicionar domínio',
   editDomain: 'Editar domínio',
   noDomains: 'Sua próxima ideia mora aqui.',
@@ -774,6 +768,8 @@ const pt: Dictionary = {
   trustRemoveHelp:
     'Remova apenas a autoridade deste ambiente da lista de certificados confiáveis do seu usuário.',
   domainSaved: 'Domínio salvo',
+  domainSavedHostsPending:
+    'Domínio salvo. Para tentar atualizar o arquivo hosts novamente, clique em “Aplicar hosts”. {reason}',
   domainRemoved: 'Domínio removido. Aplique os hosts para remover a entrada.',
   hostsApplied: 'Hosts atualizados',
   installVersion: 'Instalar uma versão',
@@ -867,8 +863,6 @@ const pt: Dictionary = {
   portableTitle: 'Leve seu ambiente com você',
   portableDescription:
     'Crie um arquivo vazio larager.portable ao lado do app antes de abri-lo. A pasta larager-data será criada ao lado do executável. Uma pasta escolhida acima tem prioridade. As senhas dos bancos continuam vinculadas à sua conta do Windows.',
-  about: 'Feito para deixar você criar.',
-  aboutDescription: 'Tauri · Rust · React. Nenhum servidor pré-instalado. Sem telemetria.',
   desktopRequired:
     'Abra o app Windows para gerenciar os serviços. Esta versão no navegador exibe uma prévia da interface.',
   operationFailed: 'Não foi possível concluir a operação',
@@ -911,7 +905,6 @@ const pt: Dictionary = {
   portWeb: 'Porta da interface web',
   enabledDomains: 'Domínios ativos',
   sslFlow: 'Instalar → Iniciar → Confiar',
-  catalogDate: 'Catálogo verificado em {date}',
   caTrusted: 'CA confiável nesta conta',
 };
 
@@ -1120,8 +1113,6 @@ const es: Dictionary = {
   siteServerCaddyHelp:
     'Sirve el sitio con Caddy. Las aplicaciones PHP también necesitan el servicio PHP.',
   siteResetBeforeType: 'Restablece las reglas Nginx antes de cambiar el tipo de proyecto.',
-  siteStopNginx:
-    'Detén Nginx antes de guardar, activar o eliminar sus sitios. Inícialo de nuevo para aplicar los cambios.',
   siteNginxNeeded:
     'Los sitios Nginx necesitan Nginx en ejecución. Caddy proporciona HTTPS; los sitios PHP también necesitan PHP.',
   manageNginx: 'Gestionar Nginx',
@@ -1135,7 +1126,7 @@ const es: Dictionary = {
   siteInstallToValidate:
     'Instala Nginx para validar y guardar reglas editadas. La configuración base ya está generada.',
   siteValidationHelp:
-    'Al guardar se ejecuta nginx -t y se conserva la configuración anterior. Los cambios se aplican al iniciar Nginx.',
+    'Al guardar se ejecuta nginx -t y se conserva la configuración anterior. Si Nginx está en ejecución, las reglas se recargan automáticamente.',
   siteConfigSaved: 'Configuración del sitio validada y guardada',
   'nav.overview': 'Resumen',
   'nav.services': 'Servicios',
@@ -1193,7 +1184,7 @@ const es: Dictionary = {
   domainsDescription: 'URLs locales sencillas, HTTPS de confianza y control del archivo hosts.',
   subdomainTipTitle: '¿Vas a usar subdominios?',
   subdomainTip:
-    'Para usar auth.mi-sitio.test, añade esa dirección como otro dominio. Si pertenece al mismo proyecto que mi-sitio.test, usa la misma carpeta pública o puerto del servidor local. Guarda y haz clic en “Aplicar hosts”. Con los servicios iniciados y la CA local de confianza, HTTPS también funciona automáticamente en el subdominio.',
+    'Para usar auth.mi-sitio.test, añade esa dirección como otro dominio. Si pertenece al mismo proyecto que mi-sitio.test, usa la misma carpeta pública o puerto del servidor local. Guarda y autoriza la actualización de hosts en Windows. Con los servicios iniciados y la CA local de confianza, HTTPS también funciona automáticamente en el subdominio.',
   addDomain: 'Añadir dominio',
   editDomain: 'Editar dominio',
   noDomains: 'Tu próxima idea vive aquí.',
@@ -1236,6 +1227,8 @@ const es: Dictionary = {
   trustRemoveHelp:
     'Elimina solo la autoridad de este entorno del almacén de confianza de tu usuario.',
   domainSaved: 'Dominio guardado',
+  domainSavedHostsPending:
+    'Dominio guardado. Para volver a actualizar hosts, haz clic en “Aplicar hosts”. {reason}',
   domainRemoved: 'Dominio eliminado. Aplica hosts para quitar su entrada.',
   hostsApplied: 'Hosts actualizados',
   installVersion: 'Instalar una versión',
@@ -1330,8 +1323,6 @@ const es: Dictionary = {
   portableTitle: 'Lleva tu entorno contigo',
   portableDescription:
     'Crea un archivo vacío larager.portable junto a la app antes de abrirla. Se creará una carpeta larager-data junto al ejecutable. La carpeta elegida arriba tiene prioridad. Las contraseñas siguen vinculadas a tu cuenta de Windows.',
-  about: 'Hecho para que sigas creando.',
-  aboutDescription: 'Tauri · Rust · React. Sin servidores preinstalados. Sin telemetría.',
   desktopRequired:
     'Abre la app de Windows para administrar servicios. Esta vista del navegador es una demostración de la interfaz.',
   operationFailed: 'No se pudo completar la operación',
@@ -1374,7 +1365,6 @@ const es: Dictionary = {
   portWeb: 'Puerto de la interfaz web',
   enabledDomains: 'Dominios activos',
   sslFlow: 'Instalar → Iniciar → Confiar',
-  catalogDate: 'Catálogo verificado el {date}',
   caTrusted: 'CA de confianza en esta cuenta',
 };
 
@@ -1556,7 +1546,6 @@ const zh: Dictionary = {
     '为此域名生成独立的 Nginx 配置，由 Caddy 提供 HTTPS。请安装并启动 Nginx、Caddy，PHP 应用还需要 PHP。',
   siteServerCaddyHelp: '通过 Caddy 提供站点服务。PHP 应用还需要 PHP 服务。',
   siteResetBeforeType: '更改项目类型前，请在站点编辑器中恢复默认规则。',
-  siteStopNginx: '保存、启用或删除 Nginx 站点前，请先停止 Nginx。重新启动后更改生效。',
   siteNginxNeeded: 'Nginx 站点需要运行 Nginx。Caddy 提供 HTTPS，PHP 站点还需要 PHP。',
   manageNginx: '管理 Nginx',
   siteConfigHelp:
@@ -1567,7 +1556,7 @@ const zh: Dictionary = {
   siteGenerated: '默认规则',
   siteCustomized: '自定义规则',
   siteInstallToValidate: '安装 Nginx 后即可验证并保存编辑的规则。基础配置已生成。',
-  siteValidationHelp: '保存时运行 nginx -t 并保留上一份配置。下次启动 Nginx 时更改生效。',
+  siteValidationHelp: '保存时运行 nginx -t 并保留上一份配置。运行中的 Nginx 会自动重新加载配置。',
   siteConfigSaved: '站点配置已验证并保存',
   'nav.overview': '概览',
   'nav.services': '服务',
@@ -1624,7 +1613,7 @@ const zh: Dictionary = {
   domainsDescription: '易用的本地网址、可信的 HTTPS，以及简单的 hosts 管理。',
   subdomainTipTitle: '需要使用子域名？',
   subdomainTip:
-    '要使用 auth.my-site.test，请将此地址作为另一个域名添加。如果它与 my-site.test 属于同一个项目，请选择相同的公开目录或本地服务器端口。保存后，点击“应用 hosts”。服务运行且本地 CA 已受信任后，子域名也会自动启用 HTTPS。',
+    '要使用 auth.my-site.test，请将此地址作为另一个域名添加。如果它与 my-site.test 属于同一个项目，请选择相同的公开目录或本地服务器端口。保存后，请允许 Windows 更新 hosts。服务运行且本地 CA 已受信任后，子域名也会自动启用 HTTPS。',
   addDomain: '添加域名',
   editDomain: '编辑域名',
   noDomains: '下一个创意从这里开始。',
@@ -1661,6 +1650,7 @@ const zh: Dictionary = {
   certificateRemove: '取消信任',
   trustRemoveHelp: '仅从当前用户的信任存储中移除此工作空间的证书颁发机构。',
   domainSaved: '域名已保存',
+  domainSavedHostsPending: '域名已保存。点击“应用 hosts”可重试更新。{reason}',
   domainRemoved: '域名已移除。请应用 hosts 更改以移除对应条目。',
   hostsApplied: 'Hosts 已更新',
   installVersion: '安装版本',
@@ -1749,8 +1739,6 @@ const zh: Dictionary = {
   portableTitle: '随身携带工作空间',
   portableDescription:
     '打开应用前，在可执行文件旁创建空的 larager.portable 文件。程序会在旁边创建 larager-data 文件夹。上方选择的文件夹优先使用。数据库密码仍与当前 Windows 账户绑定。',
-  about: '专注创造，减少干扰。',
-  aboutDescription: 'Tauri · Rust · React。无预装服务器，无遥测。',
   desktopRequired: '请打开 Windows 应用来管理服务。浏览器页面仅用于预览界面。',
   operationFailed: '无法完成操作',
   dismiss: '关闭提示',
@@ -1792,7 +1780,6 @@ const zh: Dictionary = {
   portWeb: 'Web 界面端口',
   enabledDomains: '已启用的域名',
   sslFlow: '安装 → 启动 → 信任',
-  catalogDate: '软件目录验证日期：{date}',
   caTrusted: '此账户已信任 CA',
 };
 
@@ -1991,8 +1978,6 @@ const hi: Dictionary = {
     'इस डोमेन के लिए अलग Nginx कॉन्फ़िगरेशन बनता है। Caddy HTTPS देता है। Nginx, Caddy और PHP ऐप के लिए PHP इंस्टॉल करके शुरू करें।',
   siteServerCaddyHelp: 'Caddy से साइट चलाएँ। PHP ऐप के लिए PHP सेवा भी चाहिए।',
   siteResetBeforeType: 'प्रोजेक्ट का प्रकार बदलने से पहले साइट एडिटर में डिफ़ॉल्ट नियम बहाल करें।',
-  siteStopNginx:
-    'Nginx साइट सहेजने, चालू करने या हटाने से पहले Nginx रोकें। बदलाव लागू करने के लिए फिर शुरू करें।',
   siteNginxNeeded:
     'Nginx साइट के लिए Nginx चलना चाहिए। Caddy HTTPS देता है; PHP साइट के लिए PHP भी चाहिए।',
   manageNginx: 'Nginx प्रबंधित करें',
@@ -2006,7 +1991,7 @@ const hi: Dictionary = {
   siteInstallToValidate:
     'संपादित नियम जाँचने और सहेजने के लिए Nginx इंस्टॉल करें। मूल कॉन्फ़िगरेशन बन चुकी है।',
   siteValidationHelp:
-    'सहेजते समय nginx -t चलता है और पिछली कॉन्फ़िगरेशन रखी जाती है। अगली बार Nginx शुरू होने पर बदलाव लागू होंगे।',
+    'सहेजते समय nginx -t चलता है और पिछली कॉन्फ़िगरेशन रखी जाती है। चालू Nginx नई कॉन्फ़िगरेशन अपने आप लोड करता है।',
   siteConfigSaved: 'साइट कॉन्फ़िगरेशन जाँचकर सहेजी गई',
   'nav.overview': 'अवलोकन',
   'nav.services': 'सेवाएँ',
@@ -2063,7 +2048,7 @@ const hi: Dictionary = {
   domainsDescription: 'सरल स्थानीय URL, भरोसेमंद HTTPS और hosts फ़ाइल का आसान प्रबंधन।',
   subdomainTipTitle: 'सबडोमेन इस्तेमाल करना चाहते हैं?',
   subdomainTip:
-    'auth.my-site.test इस्तेमाल करने के लिए इस पते को एक और डोमेन के रूप में जोड़ें। अगर यह my-site.test वाले प्रोजेक्ट का ही हिस्सा है, तो वही public फ़ोल्डर या स्थानीय सर्वर का पोर्ट चुनें। सहेजें और “Hosts लागू करें” पर क्लिक करें। सेवाएँ चालू होने और स्थानीय CA विश्वसनीय होने पर सबडोमेन पर भी HTTPS अपने आप काम करता है।',
+    'auth.my-site.test इस्तेमाल करने के लिए इस पते को एक और डोमेन के रूप में जोड़ें। अगर यह my-site.test वाले प्रोजेक्ट का ही हिस्सा है, तो वही public फ़ोल्डर या स्थानीय सर्वर का पोर्ट चुनें। सहेजें और Windows को hosts अपडेट करने की अनुमति दें। सेवाएँ चालू होने और स्थानीय CA विश्वसनीय होने पर सबडोमेन पर भी HTTPS अपने आप काम करता है।',
   addDomain: 'डोमेन जोड़ें',
   editDomain: 'डोमेन संपादित करें',
   noDomains: 'अगला विचार यहीं से शुरू होगा।',
@@ -2105,6 +2090,8 @@ const hi: Dictionary = {
   trustRemoveHelp:
     'वर्तमान उपयोगकर्ता के विश्वसनीय स्टोर से केवल इस कार्यस्थान का प्रमाणपत्र प्राधिकरण हटाएँ।',
   domainSaved: 'डोमेन सहेजा गया',
+  domainSavedHostsPending:
+    'डोमेन सहेजा गया। hosts को फिर से अपडेट करने के लिए “Hosts लागू करें” पर क्लिक करें। {reason}',
   domainRemoved: 'डोमेन हटाया गया। उसकी प्रविष्टि हटाने के लिए hosts लागू करें।',
   hostsApplied: 'Hosts अपडेट हो गए',
   installVersion: 'एक संस्करण इंस्टॉल करें',
@@ -2198,8 +2185,6 @@ const hi: Dictionary = {
   portableTitle: 'कार्यस्थान साथ ले जाएँ',
   portableDescription:
     'ऐप खोलने से पहले उसके पास खाली larager.portable फ़ाइल बनाएँ। executable के पास larager-data फ़ोल्डर बनेगा। ऊपर चुना गया फ़ोल्डर प्राथमिकता लेता है। डेटाबेस के पासवर्ड आपके Windows खाते से जुड़े रहते हैं।',
-  about: 'ताकि आप निर्माण पर ध्यान दें।',
-  aboutDescription: 'Tauri · Rust · React। कोई सर्वर पहले से इंस्टॉल नहीं। कोई टेलीमेट्री नहीं।',
   desktopRequired:
     'सेवाएँ प्रबंधित करने के लिए Windows ऐप खोलें। ब्राउज़र में केवल इंटरफ़ेस का पूर्वावलोकन है।',
   operationFailed: 'कार्रवाई पूरी नहीं हो सकी',
@@ -2242,7 +2227,6 @@ const hi: Dictionary = {
   portWeb: 'वेब इंटरफ़ेस पोर्ट',
   enabledDomains: 'सक्रिय डोमेन',
   sslFlow: 'इंस्टॉल → शुरू → भरोसा',
-  catalogDate: 'कैटलॉग सत्यापन की तारीख: {date}',
   caTrusted: 'इस खाते में CA विश्वसनीय है',
 };
 

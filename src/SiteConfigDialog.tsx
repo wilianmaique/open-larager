@@ -20,7 +20,7 @@ export function SiteConfigDialog({ site, onClose }: { site: Site; onClose: () =>
   const [discard, setDiscard] = useState(false);
   const nginx = snapshot.services.find((service) => service.id === 'nginx')!;
   const dirty = content !== original || reset;
-  const blocked = busy || nginx.status === 'running' || !nginx.version;
+  const blocked = busy || !nginx.version;
   const close = () => {
     if (dirty) setDiscard(true);
     else onClose();
@@ -116,13 +116,7 @@ export function SiteConfigDialog({ site, onClose }: { site: Site; onClose: () =>
         )}
         {config && <code className="site-config-path">{config.path}</code>}
         <p className="field-help">
-          {t(
-            !nginx.version
-              ? 'siteInstallToValidate'
-              : nginx.status === 'running'
-                ? 'siteStopNginx'
-                : 'siteValidationHelp',
-          )}
+          {t(!nginx.version ? 'siteInstallToValidate' : 'siteValidationHelp')}
         </p>
       </div>
       <div data-notification-host />

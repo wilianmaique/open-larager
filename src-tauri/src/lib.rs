@@ -397,6 +397,7 @@ pub fn run() {
                 .find(|window| window.label == "main")
                 .ok_or("Missing main window configuration")?;
             tauri::WebviewWindowBuilder::from_config(app, window)?
+                .title(format!("{} v{}", window.title, app.package_info().version))
                 .data_directory(profile.directory)
                 .build()?;
             tauri::async_runtime::spawn(async move {
